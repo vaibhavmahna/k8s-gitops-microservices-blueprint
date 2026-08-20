@@ -1,0 +1,9 @@
+apiVersion: v2
+name: microservice-app
+description: Production-grade Helm chart for Kubernetes microservices platform
+type: application
+version: 1.0.0
+appVersion: "1.30.0"
+maintainers:
+  - name: Vaibhav Mahna
+    email: vaibhavmahna56@gmail.com
