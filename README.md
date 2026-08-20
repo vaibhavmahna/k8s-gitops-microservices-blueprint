@@ -1,5 +1,6 @@
 # ☸️ Kubernetes GitOps Microservices Architecture Blueprint
 
+[![CI](https://github.com/vaibhavmahna/k8s-gitops-microservices-blueprint/actions/workflows/ci.yml/badge.svg)](https://github.com/vaibhavmahna/k8s-gitops-microservices-blueprint/actions/workflows/ci.yml)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-v1.30+-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)](https://kubernetes.io)
 [![ArgoCD](https://img.shields.io/badge/ArgoCD-GitOps-EF7B4D?style=for-the-badge&logo=argo&logoColor=white)](https://argoproj.github.io/cd/)
 [![Helm](https://img.shields.io/badge/Helm_v3-0F1689?style=for-the-badge&logo=helm&logoColor=white)](https://helm.sh)
