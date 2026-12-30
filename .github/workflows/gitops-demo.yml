@@ -13,8 +13,6 @@ permissions:
 jobs:
   demo:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     timeout-minutes: 20
     env:
       REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -77,22 +75,6 @@ jobs:
           python scripts/screenshots.py shots
           kubectl -n app-production get pods -o wide | tee shots/pods.txt
           kubectl -n argocd get application microservices-app-prod | tee shots/application.txt
-
-      - name: Save screenshots to the branch (one-off)
-        if: github.event_name == 'pull_request'
-        env:
-          BRANCH: ${{ github.head_ref }}
-        run: |
-          cp -r shots /tmp/shots
-          git fetch --depth=1 origin "$BRANCH"
-          git checkout -f FETCH_HEAD
-          mkdir -p docs/screenshots
-          cp /tmp/shots/* docs/screenshots/
-          git config user.name "Vaibhav Mahna"
-          git config user.email "VaibhavMahna@Outlook.com"
-          git add docs/screenshots
-          git commit -m "Add Argo CD screenshots from the demo run"
-          git push origin "HEAD:$BRANCH"
 
       - name: Show state on failure
         if: failure()

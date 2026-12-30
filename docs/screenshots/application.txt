@@ -1,2 +1,0 @@
-NAME                     SYNC STATUS   HEALTH STATUS
-microservices-app-prod   Synced        Healthy

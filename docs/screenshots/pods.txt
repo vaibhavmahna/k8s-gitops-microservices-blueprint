@@ -1,5 +1,0 @@
-NAME                                      READY   STATUS    RESTARTS   AGE    IP            NODE                 NOMINATED NODE   READINESS GATES
-microservices-app-prod-75976df544-5vx6h   1/1     Running   0          63s    10.244.0.18   demo-control-plane   <none>           <none>
-microservices-app-prod-75976df544-8xsxf   1/1     Running   0          48s    10.244.0.19   demo-control-plane   <none>           <none>
-postgres-0                                1/1     Running   0          111s   10.244.0.16   demo-control-plane   <none>           <none>
-redis-0                                   1/1     Running   0          111s   10.244.0.17   demo-control-plane   <none>           <none>

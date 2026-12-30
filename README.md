@@ -34,6 +34,21 @@ flowchart LR
 
 The sample API does not query Redis or PostgreSQL yet. They are included to show stateful workloads and the network rules around them.
 
+## See it running
+
+Captured by the [GitOps demo workflow](.github/workflows/gitops-demo.yml), which installs Argo CD in a throwaway kind cluster and syncs this repo (ingress is turned off there).
+
+![Argo CD showing the application Synced and Healthy](docs/screenshots/argocd-sync.png)
+
+```console
+$ kubectl -n app-production get pods
+NAME                                      READY   STATUS    RESTARTS   AGE
+microservices-app-prod-75976df544-5vx6h   1/1     Running   0          63s
+microservices-app-prod-75976df544-8xsxf   1/1     Running   0          48s
+postgres-0                                1/1     Running   0          111s
+redis-0                                   1/1     Running   0          111s
+```
+
 ## Run it locally
 
 Needs Docker, [kind](https://kind.sigs.k8s.io), kubectl and Helm.
@@ -130,6 +145,7 @@ docker/       Sample Flask API and Dockerfile
 manifests/    Namespace, default-deny policy, Redis and PostgreSQL (applied by hand)
 examples/     cert-manager issuer
 scripts/      Screenshot capture for the GitOps demo
+docs/         Screenshots
 ```
 
 ## Author
