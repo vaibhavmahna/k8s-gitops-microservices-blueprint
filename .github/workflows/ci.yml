@@ -24,7 +24,7 @@ jobs:
         run: helm lint charts/microservice-app
 
       - name: Build container image
-        run: docker build -t ghcr.io/vaibhavmahna/microservice-api:v1.0.0 ./docker
+        run: docker build -t ghcr.io/vaibhavmahna/gitops-blueprint-api:v1.0.0 ./docker
 
       - name: Create kind cluster
         uses: helm/kind-action@v1
@@ -33,7 +33,7 @@ jobs:
 
       - name: Deploy the whole stack
         run: |
-          kind load docker-image ghcr.io/vaibhavmahna/microservice-api:v1.0.0 --name ci
+          kind load docker-image ghcr.io/vaibhavmahna/gitops-blueprint-api:v1.0.0 --name ci
           kubectl apply -f manifests/namespace.yaml
           kubectl -n app-production create secret generic postgres-credentials \
             --from-literal=password="$(openssl rand -base64 24)"

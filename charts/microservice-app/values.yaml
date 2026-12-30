@@ -1,7 +1,7 @@
 replicaCount: 2
 
 image:
-  repository: ghcr.io/vaibhavmahna/microservice-api
+  repository: ghcr.io/vaibhavmahna/gitops-blueprint-api
   pullPolicy: IfNotPresent
   tag: "v1.0.0"
 

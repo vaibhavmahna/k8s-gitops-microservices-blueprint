@@ -55,8 +55,8 @@ Needs Docker, [kind](https://kind.sigs.k8s.io), kubectl and Helm.
 
 ```bash
 kind create cluster
-docker build -t ghcr.io/vaibhavmahna/microservice-api:v1.0.0 ./docker
-kind load docker-image ghcr.io/vaibhavmahna/microservice-api:v1.0.0
+docker build -t ghcr.io/vaibhavmahna/gitops-blueprint-api:v1.0.0 ./docker
+kind load docker-image ghcr.io/vaibhavmahna/gitops-blueprint-api:v1.0.0
 
 kubectl apply -f manifests/namespace.yaml
 kubectl -n app-production create secret generic postgres-credentials \
@@ -89,7 +89,7 @@ kubectl apply -f manifests/
 kubectl apply -f argocd/application.yaml
 ```
 
-The image is `ghcr.io/vaibhavmahna/microservice-api:v1.0.0`. To use your own build, set `image.repository` and `image.tag` in `values.yaml`.
+The image is `ghcr.io/vaibhavmahna/gitops-blueprint-api:v1.0.0`. To use your own build, set `image.repository` and `image.tag` in `values.yaml`.
 
 ## Use your own domain
 

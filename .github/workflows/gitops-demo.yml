@@ -25,8 +25,8 @@ jobs:
 
       - name: Build and load the image
         run: |
-          docker build -t ghcr.io/vaibhavmahna/microservice-api:v1.0.0 ./docker
-          kind load docker-image ghcr.io/vaibhavmahna/microservice-api:v1.0.0 --name demo
+          docker build -t ghcr.io/vaibhavmahna/gitops-blueprint-api:v1.0.0 ./docker
+          kind load docker-image ghcr.io/vaibhavmahna/gitops-blueprint-api:v1.0.0 --name demo
 
       - name: Install metrics-server (needed by the autoscaler)
         run: |

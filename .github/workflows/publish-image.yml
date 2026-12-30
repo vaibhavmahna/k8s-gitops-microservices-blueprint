@@ -18,7 +18,7 @@ jobs:
       contents: read
       packages: write
     env:
-      IMAGE: ghcr.io/vaibhavmahna/microservice-api
+      IMAGE: ghcr.io/vaibhavmahna/gitops-blueprint-api
     steps:
       - uses: actions/checkout@v4
 
