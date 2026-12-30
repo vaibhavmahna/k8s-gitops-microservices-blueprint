@@ -6,23 +6,56 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
-  lint-and-build:
+  lint-and-deploy:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Code
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Set up Helm
-        uses: azure/setup-helm@v3
+        uses: azure/setup-helm@v4
+
+      - name: Lint Helm chart
+        run: helm lint charts/microservice-app
+
+      - name: Build container image
+        run: docker build -t ghcr.io/vaibhavmahna/microservice-api:v1.0.0 ./docker
+
+      - name: Create kind cluster
+        uses: helm/kind-action@v1
         with:
-          version: 'v3.12.0'
+          cluster_name: ci
 
-      - name: Lint Helm Chart
+      - name: Deploy the whole stack
         run: |
-          helm lint charts/microservice-app
+          kind load docker-image ghcr.io/vaibhavmahna/microservice-api:v1.0.0 --name ci
+          kubectl apply -f manifests/namespace.yaml
+          kubectl -n app-production create secret generic postgres-credentials \
+            --from-literal=password="$(openssl rand -base64 24)"
+          kubectl apply -f manifests/
+          helm install microservice-app charts/microservice-app -n app-production
 
-      - name: Build Docker Container Image
+      - name: Wait for rollout
         run: |
-          docker build -t microservice-api:latest ./docker
+          kubectl -n app-production rollout status statefulset/redis --timeout=180s
+          kubectl -n app-production rollout status statefulset/postgres --timeout=180s
+          kubectl -n app-production rollout status deployment/microservice-app --timeout=180s
+
+      - name: Smoke test
+        run: |
+          kubectl -n app-production port-forward svc/microservice-app 8080:80 &
+          sleep 5
+          curl --fail http://localhost:8080/health
+          curl --fail http://localhost:8080/
+          curl --fail http://localhost:8080/metrics | grep api_requests_total
+
+      - name: Show state on failure
+        if: failure()
+        run: |
+          kubectl -n app-production get all
+          kubectl -n app-production describe pods

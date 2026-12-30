@@ -1,126 +1,83 @@
-# ☸️ Kubernetes GitOps Microservices Architecture Blueprint
+# ☸️ Kubernetes GitOps Microservices Blueprint
 
-[![CI](https://img.shields.io/github/actions/workflow/status/vaibhavmahna/k8s-gitops-microservices-blueprint/ci.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/vaibhavmahna/k8s-gitops-microservices-blueprint/actions/workflows/ci.yml)
-[![Kubernetes](https://img.shields.io/badge/Kubernetes-v1.30+-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)](https://kubernetes.io)
-[![ArgoCD](https://img.shields.io/badge/ArgoCD-GitOps-EF7B4D?style=for-the-badge&logo=argo&logoColor=white)](https://argoproj.github.io/cd/)
-[![Helm](https://img.shields.io/badge/Helm_v3-0F1689?style=for-the-badge&logo=helm&logoColor=white)](https://helm.sh)
-[![Nginx Ingress](https://img.shields.io/badge/Nginx_Ingress-009639?style=for-the-badge&logo=nginx&logoColor=white)](https://kubernetes.github.io/ingress-nginx/)
-[![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=for-the-badge&logo=prometheus&logoColor=white)](https://prometheus.io)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/vaibhavmahna/k8s-gitops-microservices-blueprint/ci.yml?style=flat-square&label=CI)](https://github.com/vaibhavmahna/k8s-gitops-microservices-blueprint/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 
-A production-grade, environment-agnostic **Kubernetes GitOps Reference Architecture** demonstrating microservices orchestration, continuous delivery with **ArgoCD**, **Helm v3** packaging, zero-trust **NetworkPolicies**, **Horizontal Pod Autoscaling (HPA)**, and **Prometheus** observability.
+A reference setup for running a small service on Kubernetes the safe way: packaged with Helm, delivered by Argo CD, locked down by default and deployed to a real cluster on every change.
 
----
+## What it shows
 
-## 🎯 Architecture Diagram
+| Area | How |
+| --- | --- |
+| GitOps delivery | Argo CD `Application` with automated sync, prune and self-heal |
+| Packaging | Parameterized Helm chart |
+| Network security | Default-deny `NetworkPolicy`, with only the required paths opened |
+| Container hardening | Non-root, read-only root filesystem, no privilege escalation, all capabilities dropped |
+| Scaling | Horizontal Pod Autoscaler on CPU and memory |
+| Observability | `/metrics` endpoint and an optional Prometheus `ServiceMonitor` |
+| Proof it works | CI builds the image, deploys the stack to a kind cluster and smoke tests it |
+
+## Architecture
 
 ```mermaid
-flowchart TD
-    subgraph External_Traffic
-        User[Client / Browser] --> Ingress[Nginx Ingress Controller]
+flowchart LR
+    Git[Git repository] -->|sync| Argo[Argo CD]
+    Argo --> K8s
+    User[Client] -->|TLS| Ingress[NGINX Ingress]
+    subgraph K8s[Namespace: app-production]
+        Ingress --> Svc[Service] --> App[API pods + HPA]
+        App --> Redis[(Redis)]
+        App --> PG[(PostgreSQL)]
     end
-
-    subgraph Kubernetes_Cluster [Production Namespace: app-production]
-        Ingress -->|TLS Termination / Path Routing| Service[App ClusterIP Service]
-        Service --> Pod1[App Pod 1]
-        Service --> Pod2[App Pod 2]
-        Service --> PodN[App Pod N]
-
-        HPA[Horizontal Pod Autoscaler] -.->|Monitor CPU/Memory| Pod1
-
-        Pod1 -->|NetworkPolicy Guarded| Redis[(Redis Cache StatefulSet)]
-        Pod1 -->|NetworkPolicy Guarded| Postgres[(PostgreSQL DB StatefulSet)]
-        
-        ServiceMonitor[Prometheus ServiceMonitor] -.->|Scrape Metrics /metrics| Pod1
-    end
-
-    subgraph GitOps_Control_Plane
-        GitRepo[GitHub Repository] -->|Continuous Reconciliation| ArgoCD[ArgoCD GitOps Controller]
-        ArgoCD -->|Sync State| Kubernetes_Cluster
-    end
+    Prom[Prometheus] -.->|scrape /metrics| App
 ```
 
----
+The sample API does not query Redis or PostgreSQL yet. They are included to show stateful workloads and the network rules around them.
 
-## ✨ Enterprise Features & Best Practices
+## Run it locally
 
-- 🔄 **GitOps Continuous Delivery**: Fully automated cluster reconciliation managed via declarative **ArgoCD** `Application` CRDs.
-- 📦 **Helm v3 Packaging**: Reusable, parameterized Helm chart (`charts/microservice-app`) supporting multi-environment (`dev`, `staging`, `prod`) deployments.
-- 🔒 **Zero-Trust NetworkPolicies**: Default-deny pod traffic isolation restricting communication strictly between authorized microservices.
-- 📈 **Autoscaling & Resilience**: Horizontal Pod Autoscaling (HPA) configured for CPU and Memory metric thresholds (`targetCPUUtilizationPercentage: 70%`).
-- 🛡️ **Container Hardening**: Pod Security Context enforcement (`readOnlyRootFilesystem: true`, `runAsNonRoot: true`, `allowPrivilegeEscalation: false`).
-- 📊 **Prometheus Observability**: Pre-configured `ServiceMonitor` resources for metric scraping and health monitoring.
-
----
-
-## 📁 Repository Structure
-
-```
-k8s-gitops-microservices-blueprint/
-├── README.md                           # Architecture Guide & Deployment Instructions
-├── argocd/
-│   └── application.yaml                # Declarative ArgoCD Application CRD Manifest
-├── charts/
-│   └── microservice-app/               # Helm v3 Application Package
-│       ├── Chart.yaml                  # Chart Metadata Definition
-│       ├── values.yaml                 # Parameterized Default Variables
-│       └── templates/                  # Kubernetes Resource Templates
-│           ├── deployment.yaml         # Stateless Workload Deployment
-│           ├── service.yaml            # ClusterIP Service Routing
-│           ├── ingress.yaml            # Nginx Ingress Route Configuration
-│           ├── hpa.yaml                # HorizontalPodAutoscaler Configuration
-│           ├── networkpolicy.yaml      # Pod Traffic Isolation Rules
-│           └── servicemonitor.yaml     # Prometheus Metrics Scraper
-├── manifests/                          # Base Infrastructure Workloads
-│   ├── namespace.yaml                  # Dedicated Namespace Definition
-│   ├── redis-statefulset.yaml          # Redis Caching StatefulSet & Service
-│   └── postgres-statefulset.yaml       # PostgreSQL Database StatefulSet & Secret
-└── docker/
-    ├── Dockerfile                      # Multi-stage Container Image Build
-    └── app.py                          # Python/Flask Microservice Application API
-```
-
----
-
-## 🚀 Deployment Guide
-
-### 1. Local Testing (Minikube / Kind / K3s)
-
-Ensure `kubectl` and `helm` are installed and connected to your cluster:
+Needs Docker, [kind](https://kind.sigs.k8s.io), kubectl and Helm.
 
 ```bash
-# Create dedicated namespace
+kind create cluster
+docker build -t ghcr.io/vaibhavmahna/microservice-api:v1.0.0 ./docker
+kind load docker-image ghcr.io/vaibhavmahna/microservice-api:v1.0.0
+
 kubectl apply -f manifests/namespace.yaml
+kubectl -n app-production create secret generic postgres-credentials \
+  --from-literal=password="$(openssl rand -base64 24)"
+kubectl apply -f manifests/
+helm install microservice-app charts/microservice-app -n app-production
 
-# Deploy StatefulSets (Redis & Postgres)
-kubectl apply -f manifests/redis-statefulset.yaml
-kubectl apply -f manifests/postgres-statefulset.yaml
-
-# Deploy Helm Chart
-helm install microservice-app ./charts/microservice-app -n app-production
+kubectl -n app-production port-forward svc/microservice-app 8080:80
+curl http://localhost:8080/health
 ```
 
-### 2. Verify Application Status
+## Deploy with Argo CD
 
-```bash
-# Check Pods & Autoscaler
-kubectl get pods,hpa,svc -n app-production
-
-# Test Ingress Endpoint
-kubectl get ingress -n app-production
-```
-
-### 3. Deploy via ArgoCD (GitOps Workflow)
-
-Apply the declarative ArgoCD application manifest:
+On a cluster with Argo CD installed, apply the namespace, secret and manifests above, then:
 
 ```bash
 kubectl apply -f argocd/application.yaml
 ```
 
-ArgoCD will continuously reconcile your cluster state with this GitHub repository!
+The image must be in a registry your cluster can pull from. Set `image.repository` in `values.yaml`.
 
----
+## Optional components
 
-## 📜 License
-Distributed under the **MIT License**. Free for public and commercial use.
+- **Ingress and TLS:** needs ingress-nginx and cert-manager with a `letsencrypt-prod` issuer.
+- **Metrics:** set `serviceMonitor.enabled=true` when the Prometheus Operator is installed.
+- **Autoscaling:** needs metrics-server.
+
+## Layout
+
+```
+argocd/       Argo CD Application
+charts/       Helm chart for the API
+docker/       Sample Flask API and Dockerfile
+manifests/    Namespace, default-deny policy, Redis and PostgreSQL
+```
+
+## Author
+
+[Vaibhav Mahna](https://github.com/vaibhavmahna), Senior Cloud Infrastructure & DevSecOps Engineer. MIT licensed.

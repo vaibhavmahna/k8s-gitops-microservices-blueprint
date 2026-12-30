@@ -5,3 +5,5 @@ metadata:
   labels:
     environment: production
     managed-by: gitops-argocd
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
