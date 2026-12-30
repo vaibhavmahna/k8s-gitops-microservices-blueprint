@@ -1,0 +1,39 @@
+name: Publish image
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "docker/**"
+      - ".github/workflows/publish-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/vaibhavmahna/microservice-api
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push
+        run: |
+          docker build \
+            --label org.opencontainers.image.source="https://github.com/${{ github.repository }}" \
+            -t "$IMAGE:v1.0.0" ./docker
+          docker push "$IMAGE:v1.0.0"
+
+      - name: Verify anyone can pull it without logging in
+        run: |
+          docker logout ghcr.io
+          docker image rm "$IMAGE:v1.0.0"
+          docker pull "$IMAGE:v1.0.0"

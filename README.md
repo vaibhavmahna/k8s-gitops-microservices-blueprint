@@ -55,19 +55,71 @@ curl http://localhost:8080/health
 
 ## Deploy with Argo CD
 
-On a cluster with Argo CD installed, apply the namespace, secret and manifests above, then:
+### What Argo CD manages, and what you apply by hand
+
+| Resource | Managed by | Changes reach the cluster |
+| --- | --- | --- |
+| API Deployment, Service, Ingress, HPA, its NetworkPolicy, ServiceMonitor (`charts/`) | **Argo CD (GitOps)** | Automatically after a merge; manual edits are reverted |
+| Namespace, default-deny policy, Redis, PostgreSQL (`manifests/`) | **You, with `kubectl apply`** | Only when you apply them again |
+| `postgres-credentials` Secret | **You, with `kubectl create`** | Never stored in Git |
+| Argo CD `Application` (`argocd/`) | **You, once** | Re-apply after editing it |
+
+On a cluster with Argo CD installed:
 
 ```bash
+kubectl apply -f manifests/namespace.yaml
+kubectl -n app-production create secret generic postgres-credentials \
+  --from-literal=password="$(openssl rand -base64 24)"
+kubectl apply -f manifests/
 kubectl apply -f argocd/application.yaml
 ```
 
-The image must be in a registry your cluster can pull from. Set `image.repository` in `values.yaml`.
+The image is `ghcr.io/vaibhavmahna/microservice-api:v1.0.0`. To use your own build, set `image.repository` and `image.tag` in `values.yaml`.
 
-## Optional components
+## Use your own domain
 
-- **Ingress and TLS:** needs ingress-nginx and cert-manager with a `letsencrypt-prod` issuer.
-- **Metrics:** set `serviceMonitor.enabled=true` when the Prometheus Operator is installed.
-- **Autoscaling:** needs metrics-server.
+`api.app.example.com` is a placeholder and will not get a certificate.
+
+1. Point a DNS `A` record for your host at the ingress controller's external IP: `kubectl -n ingress-nginx get svc`.
+2. In `charts/microservice-app/values.yaml`, replace the host in **both** places:
+
+```yaml
+ingress:
+  hosts:
+    - host: api.your-domain.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: microservice-tls
+      hosts:
+        - api.your-domain.com
+```
+
+3. Commit and merge. Argo CD syncs the change.
+
+No ingress needed? Set `ingress.enabled: false`.
+
+## Prerequisites for optional features
+
+### Certificates (cert-manager)
+
+Needs, in order:
+
+1. [ingress-nginx](https://kubernetes.github.io/ingress-nginx/deploy/) with a public IP
+2. [cert-manager](https://cert-manager.io/docs/installation/) installed in the cluster
+3. A real domain pointing at that IP, with port 80 open for the Let's Encrypt HTTP-01 check
+4. The issuer: edit the email in [`examples/cluster-issuer.yaml`](examples/cluster-issuer.yaml) and apply it
+
+The example also opens the path to cert-manager's solver pod, which the default-deny policy would otherwise block.
+
+### Autoscaling (HPA)
+
+Needs [metrics-server](https://github.com/kubernetes-sigs/metrics-server). Check it with `kubectl top pods -n app-production`. Without it the HPA cannot read CPU or memory and Argo CD reports the app as degraded. The pods' resource `requests` in `values.yaml` are the baseline for the utilization targets. To run a fixed number of replicas instead, set `autoscaling.enabled: false`.
+
+### Metrics (ServiceMonitor)
+
+Install the Prometheus Operator (for example `kube-prometheus-stack`) in the `monitoring` namespace, then set `serviceMonitor.enabled: true`.
 
 ## Layout
 
@@ -75,7 +127,9 @@ The image must be in a registry your cluster can pull from. Set `image.repositor
 argocd/       Argo CD Application
 charts/       Helm chart for the API
 docker/       Sample Flask API and Dockerfile
-manifests/    Namespace, default-deny policy, Redis and PostgreSQL
+manifests/    Namespace, default-deny policy, Redis and PostgreSQL (applied by hand)
+examples/     cert-manager issuer
+scripts/      Screenshot capture for the GitOps demo
 ```
 
 ## Author
