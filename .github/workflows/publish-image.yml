@@ -27,7 +27,7 @@ jobs:
 
       - name: Build and push
         run: |
-          docker build \
+          docker build --provenance=false \
             --label org.opencontainers.image.source="https://github.com/${{ github.repository }}" \
             -t "$IMAGE:v1.0.0" ./docker
           docker push "$IMAGE:v1.0.0"
